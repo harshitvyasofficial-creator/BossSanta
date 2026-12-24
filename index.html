@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#121E3A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>BossSanta by 4play — Christmas Voice Runner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Full-viewport HTML5 Gameplay & Live Background Canvas -->
+    <canvas id="game-canvas" aria-label="BossSanta by 4play game area"></canvas>
+
+    <!-- Biome transition toast banner -->
+    <div id="biome-toast" class="biome-toast" aria-live="polite" hidden>
+      <span class="biome-toast-kicker">ENTERING</span>
+      <span id="biome-toast-title" class="biome-toast-title">SNOWY NORTH POLE</span>
+    </div>
+
+    <!-- Floating heard-command burst badge -->
+    <div id="voice-flash" class="voice-flash" aria-hidden="true" hidden>JUMP!</div>
+
+    <!-- Magic portal warp screen flash -->
+    <div id="portal-flash" class="portal-flash" aria-hidden="true" hidden></div>
+
+    <!-- ============================================================
+         GAMEPLAY HUD (Visible during PLAYING and underneath PAUSED)
+         ============================================================ -->
+    <div id="hud" class="hud" hidden>
+      <header class="hud-top">
+        <div class="hud-stats">
+          <div class="hud-pill hud-pill--score" aria-label="Current score">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-value">0</span>
+          </div>
+          <div class="hud-pill hud-pill--snacks" aria-label="Treats collected">
+            <span class="hud-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18">
+                <polygon points="12,2.5 14.9,8.7 21.7,9.5 16.6,14.1 18,20.8 12,17.4 6,20.8 7.4,14.1 2.3,9.5 9.1,8.7" fill="#FFD83D" stroke="#121E3A" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span id="hud-snacks" class="hud-value">0</span>
+          </div>
+          <div class="hud-pill hud-pill--best" aria-label="High score">
+            <span class="hud-label">BEST</span>
+            <span id="hud-best" class="hud-value">0</span>
+          </div>
+          <div id="hud-combo" class="hud-combo" hidden>×2</div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="hud-fullscreen-btn" class="icon-btn icon-btn--small" type="button" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+            <svg class="icon-fs-enter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+            </svg>
+            <svg class="icon-fs-exit" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>
+            </svg>
+          </button>
+          <button id="hud-sound-btn" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound" aria-pressed="true">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/>
+              <path d="M15.5 8.5a5 5 0 010 7M18.8 5.2a9.5 9.5 0 010 13.6"/>
+            </svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/>
+              <path d="M22 9l-6 6M16 9l6 6"/>
+            </svg>
+          </button>
+          <button id="hud-pause-btn" class="icon-btn" type="button" title="Pause Game" aria-label="Pause Game">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <rect x="6" y="4.5" width="4.8" height="15" rx="2"/>
+              <rect x="13.2" y="4.5" width="4.8" height="15" rx="2"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="hud-subbadges">
+        <div id="hud-zone-badge" class="hud-zone-badge" aria-hidden="true">SNOWY NORTH POLE</div>
+        <div id="hud-mode-badge" class="hud-mode-badge" hidden aria-live="polite">SLEIGH FLIGHT · 0/7</div>
+        <div id="hud-powerups" class="hud-powerups" aria-live="polite">
+          <div id="pu-shield" class="pu-pill pu-pill--shield" hidden>
+            <span>🛡</span>
+            <strong>SHIELD</strong>
+          </div>
+          <div id="pu-magnet" class="pu-pill pu-pill--magnet" hidden>
+            <span>🧲</span>
+            <span class="pu-bar"><i id="pu-magnet-fill"></i></span>
+          </div>
+          <div id="pu-turbo" class="pu-pill pu-pill--turbo" hidden>
+            <span>⚡</span>
+            <span class="pu-bar"><i id="pu-turbo-fill"></i></span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="hud-bottom">
+        <!-- Voice & Frequency Control Group -->
+        <div class="voice-hud-group">
+          <button id="hud-mic-btn" class="voice-capsule" type="button" data-status="idle" aria-label="Toggle microphone jump control">
+            <span class="mic-dot" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none"/>
+                <path d="M5 11a7 7 0 0014 0M12 18v3M8.5 21h7"/>
+              </svg>
+            </span>
+            <span id="hud-wave-bars" class="wave-bars" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i>
+            </span>
+            <span class="voice-text">
+              <strong id="hud-mic-title">MIC OFF</strong>
+              <small id="hud-mic-sub">Tap to enable sound jump</small>
+            </span>
+          </button>
+
+          <!-- Live Volume / Frequency Meter (shown while mic is active) -->
+          <div id="mic-meter" class="mic-meter" hidden aria-hidden="true">
+            <div class="meter-row">
+              <span class="meter-label">LEVEL</span>
+              <div class="meter-track">
+                <div id="mic-level-fill" class="meter-fill meter-fill--level"></div>
+                <div id="mic-threshold-mark" class="meter-threshold"></div>
+              </div>
+              <button id="hud-sens-btn" class="sens-btn" type="button" title="Cycle mic sensitivity">MED</button>
+            </div>
+            <div class="meter-row">
+              <span class="meter-label">PITCH</span>
+              <div class="meter-track meter-track--pitch">
+                <div id="mic-pitch-fill" class="meter-fill meter-fill--pitch"></div>
+              </div>
+              <span id="mic-freq-readout" class="freq-readout">— Hz</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Touch Jump Control + Subtle Desktop Hint -->
+        <div class="hud-controls-right">
+          <span id="desktop-hint" class="desktop-hint" aria-hidden="true">Hold <kbd>SPACE</kbd> / <kbd>↑</kbd> · <kbd>↓</kbd> Fast Drop · Higher pitch = higher!</span>
+          <button id="touch-jump-btn" class="jump-btn" type="button" aria-label="Jump">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>
+            </svg>
+            <span id="touch-jump-label">JUMP</span>
+          </button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ============================================================
+         MAIN MENU OVERLAY
+         ============================================================ -->
+    <section id="screen-menu" class="overlay overlay--menu" aria-label="Main Menu">
+      <!-- Decorative Floating Christmas Icons -->
+      <div class="floating-snacks" aria-hidden="true">
+        <span class="float-snack fs-1">
+          <!-- Ornament Bauble -->
+          <svg viewBox="0 0 64 64" width="56" height="56">
+            <rect x="25" y="9" width="14" height="9" rx="3" fill="#FFD83D" stroke="#121E3A" stroke-width="3.5"/>
+            <circle cx="32" cy="36" r="20" fill="#D62828" stroke="#121E3A" stroke-width="4"/>
+            <path d="M13 36h38" stroke="#FFD83D" stroke-width="5"/>
+            <circle cx="25" cy="27" r="4" fill="#F8FAFF" opacity="0.7"/>
+          </svg>
+        </span>
+        <span class="float-snack fs-2">
+          <!-- Golden Christmas Star -->
+          <svg viewBox="0 0 64 64" width="60" height="60">
+            <polygon points="32,7 39,23 56,25 43,36 47,53 32,44 17,53 21,36 8,25 25,23" fill="#FFD83D" stroke="#121E3A" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="32,16 36,26 46,27 38,34 40,44 32,39 24,44 26,34 18,27 28,26" fill="#FFF7C2" opacity="0.7"/>
+          </svg>
+        </span>
+        <span class="float-snack fs-3">
+          <!-- Gift Box -->
+          <svg viewBox="0 0 64 64" width="58" height="58">
+            <rect x="13" y="25" width="38" height="29" rx="5" fill="#1B7A43" stroke="#121E3A" stroke-width="4"/>
+            <rect x="10" y="18" width="44" height="11" rx="4" fill="#239653" stroke="#121E3A" stroke-width="4"/>
+            <rect x="28" y="18" width="8" height="36" fill="#FFD83D" stroke="#121E3A" stroke-width="3"/>
+            <ellipse cx="25" cy="14" rx="8" ry="5" transform="rotate(-20 25 14)" fill="#D62828" stroke="#121E3A" stroke-width="3.2"/>
+            <ellipse cx="39" cy="14" rx="8" ry="5" transform="rotate(20 39 14)" fill="#D62828" stroke="#121E3A" stroke-width="3.2"/>
+          </svg>
+        </span>
+        <span class="float-snack fs-4">
+          <!-- Candy Cane -->
+          <svg viewBox="0 0 64 64" width="54" height="54">
+            <path d="M22 25c0-11 20-11 20 0v28a5 5 0 01-10 0V26a2 2 0 00-4 0 5 5 0 01-10 0z" fill="#F8FAFF" stroke="#121E3A" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M32 33h10M32 43h10M24 19l6 6M36 17l5 5" stroke="#D62828" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        </span>
+      </div>
+
+      <!-- Top utility bar inside menu -->
+      <div class="menu-topbar">
+        <div class="highscore-badge">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="#FFD83D" stroke="#121E3A" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 4h10v4a5 5 0 01-10 0V4zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3M12 13v4M8 20h8M10 17h4"/>
+          </svg>
+          <span>BEST: <strong id="menu-highscore">0</strong></span>
+        </div>
+
+        <div class="menu-utils">
+          <button id="menu-fullscreen-btn" class="icon-btn icon-btn--menu" type="button" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+            <svg class="icon-fs-enter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+            </svg>
+            <svg class="icon-fs-exit" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>
+            </svg>
+          </button>
+          <button id="menu-sound-btn" class="sound-pill" type="button" aria-pressed="true">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/>
+              <path d="M15.5 8.5a5 5 0 010 7"/>
+            </svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/>
+              <path d="M22 9l-6 6M16 9l6 6"/>
+            </svg>
+            <span id="menu-sound-label">SOUND ON</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Hero Card -->
+      <div class="menu-card">
+        <div class="logo-wrap">
+          <div class="logo-badge">
+            <svg class="logo-orange" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+              <path d="M8 31c2-15 17-24 27-16 4 3 6 9 6 14l-33 2z" fill="#D62828" stroke="#121E3A" stroke-width="3.2" stroke-linejoin="round"/>
+              <rect x="6" y="29" width="32" height="8" rx="4" fill="#F8FAFF" stroke="#121E3A" stroke-width="3"/>
+              <circle cx="40" cy="28" r="5" fill="#F8FAFF" stroke="#121E3A" stroke-width="3"/>
+            </svg>
+            <span>BY 4PLAY</span>
+          </div>
+          <h1 class="game-title">
+            <span class="title-line title-line--top">BOSS</span>
+            <span class="title-line title-line--bottom">SANTA</span>
+          </h1>
+          <p class="game-tagline">Smooth Christmas run · Low voice = <b>HOP</b>, Higher pitch = <b>SOAR!</b></p>
+        </div>
+
+        <!-- Animated Character Preview -->
+        <div class="hero-preview-row">
+          <div class="preview-ring">
+            <canvas id="preview-canvas" width="144" height="144" aria-label="Animated hero character preview"></canvas>
+            <span class="preview-sparkle ps-1" aria-hidden="true">✦</span>
+            <span class="preview-sparkle ps-2" aria-hidden="true">★</span>
+          </div>
+          <div class="menu-voice-box">
+            <button id="menu-mic-btn" class="voice-status-btn" type="button" data-status="idle">
+              <span class="vs-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" stroke="none"/>
+                  <path d="M5 11a7 7 0 0014 0M12 18v3M8.5 21h7"/>
+                </svg>
+              </span>
+              <span class="vs-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span class="vs-copy">
+                <strong id="menu-mic-title">ENABLE VOICE CONTROL</strong>
+                <small id="menu-mic-sub">Optional · Tap to allow mic</small>
+              </span>
+            </button>
+            <p class="menu-alt-tip">Also playable with <kbd>SPACE</kbd>, <kbd>↑</kbd>, or <b>TAP</b></p>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <div class="menu-actions">
+          <button id="btn-play" class="btn btn--play" type="button">
+            <span class="btn-shine" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+              <path d="M7 4.8v14.4c0 1 1.1 1.6 2 1l11.2-7.2c.8-.5.8-1.6 0-2.1L9 3.8c-.9-.6-2 0-2 1z"/>
+            </svg>
+            <span>PLAY</span>
+          </button>
+          <button id="btn-how" class="btn btn--secondary" type="button">
+            <span>HOW TO PLAY</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         INSTRUCTIONS OVERLAY
+         ============================================================ -->
+    <section id="screen-instructions" class="overlay" hidden aria-label="How to Play">
+      <div class="modal-card modal-card--wide">
+        <div class="modal-header">
+          <h2 class="modal-title">HOW TO PLAY</h2>
+          <button id="btn-close-how" class="icon-btn icon-btn--modal" type="button" aria-label="Close instructions">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6L6 18"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-card">
+            <div class="info-badge info-badge--orange">1</div>
+            <h3>PITCH-POWERED MIC</h3>
+            <p>Speak, say <b>"JUMP"</b>/<b>"UP"</b>/<b>"GO"</b>, sing, or whistle! Higher sound frequency jumps higher:</p>
+            <div class="command-chips">
+              <span>LOW → HOP</span>
+              <span>MID → JUMP</span>
+              <span>HIGH → SOAR</span>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="info-badge info-badge--purple">2</div>
+            <h3>TOUCH &amp; KEYS</h3>
+            <p>Voice is optional! Tap briefly for a hop or <b>hold</b> longer for a higher jump:</p>
+            <div class="command-chips command-chips--alt">
+              <span>SPACE</span>
+              <span>↑ UP</span>
+              <span>HOLD TAP</span>
+            </div>
+          </div>
+
+          <div class="info-card info-card--wide">
+            <div class="info-badge info-badge--yellow">3</div>
+            <h3>COLLECT FRUITS &amp; HOLIDAY TREATS</h3>
+            <div class="snack-legend">
+              <span class="legend-item"><i class="dot dot--candy"></i>Candy <b>+10</b></span>
+              <span class="legend-item"><i class="dot dot--chips"></i>Cookie <b>+15</b></span>
+              <span class="legend-item"><i class="dot dot--orange"></i>Orange <b>+20</b></span>
+              <span class="legend-item"><i class="dot dot--melon"></i>Melon <b>+20</b></span>
+              <span class="legend-item"><i class="dot dot--donut"></i>Ornament <b>+20</b></span>
+              <span class="legend-item"><i class="dot dot--berry"></i>Berry <b>+25</b></span>
+              <span class="legend-item"><i class="dot dot--burger"></i>Cocoa <b>+25</b></span>
+              <span class="legend-item"><i class="dot dot--mango"></i>Mango <b>+30</b></span>
+              <span class="legend-item"><i class="dot dot--fanta"></i>Boss Star <b>+50</b></span>
+            </div>
+          </div>
+
+          <div class="info-card info-card--wide">
+            <div class="info-badge info-badge--green">4</div>
+            <h3>PORTALS, POWERUPS &amp; WORLDS</h3>
+            <p>Pass through swirling <b>Magic Portals</b> to fly BossSanta's <b>Reindeer Sleigh</b> through pine-tree pipes! Grab <b>🛡 Shield</b>, <b>🧲 Treat Magnet</b>, and <b>⚡ Turbo</b> orbs across <b>Snowy North Pole</b>, <b>Candy Cane Village</b>, and <b>Northern Lights Forest</b>. Press <kbd>↓</kbd> in Runner mode to drop fast.</p>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-how-back" class="btn btn--secondary" type="button">BACK</button>
+          <button id="btn-how-play" class="btn btn--play btn--compact" type="button">
+            <span class="btn-shine" aria-hidden="true"></span>
+            <span>LET'S PLAY!</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         PAUSE OVERLAY
+         ============================================================ -->
+    <section id="screen-pause" class="overlay overlay--dim" hidden aria-label="Game Paused">
+      <div class="modal-card modal-card--compact">
+        <h2 class="modal-title modal-title--yellow">PAUSED</h2>
+        <div class="stat-strip">
+          <div class="stat-mini">
+            <span>SCORE</span>
+            <strong id="pause-score">0</strong>
+          </div>
+          <div class="stat-mini">
+            <span>TREATS</span>
+            <strong id="pause-snacks">0</strong>
+          </div>
+          <div class="stat-mini">
+            <span>BEST</span>
+            <strong id="pause-best">0</strong>
+          </div>
+        </div>
+        <div class="modal-stack">
+          <button id="btn-resume" class="btn btn--play btn--compact" type="button">
+            <span class="btn-shine" aria-hidden="true"></span>
+            <span>RESUME</span>
+          </button>
+          <button id="btn-pause-restart" class="btn btn--secondary" type="button">RESTART</button>
+          <button id="btn-pause-menu" class="btn btn--ghost" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         GAME OVER OVERLAY
+         ============================================================ -->
+    <section id="screen-gameover" class="overlay overlay--dim" hidden aria-label="Game Over">
+      <div class="modal-card modal-card--gameover">
+        <div id="new-record-banner" class="new-record-banner" hidden>
+          <span aria-hidden="true">★</span>
+          <span>NEW HIGH SCORE!</span>
+          <span aria-hidden="true">★</span>
+        </div>
+
+        <h2 class="gameover-title">GAME OVER</h2>
+        <p id="gameover-reason" class="gameover-sub">Ho ho oh no! Go again!</p>
+
+        <div class="gameover-stats">
+          <div class="go-stat go-stat--primary">
+            <span class="go-label">SCORE</span>
+            <strong id="go-score" class="go-value">0</strong>
+          </div>
+          <div class="go-stat go-stat--gold">
+            <span class="go-label">BEST</span>
+            <strong id="go-best" class="go-value">0</strong>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">TREATS</span>
+            <strong id="go-snacks" class="go-value">0</strong>
+          </div>
+          <div class="go-stat">
+            <span class="go-label">DISTANCE</span>
+            <strong id="go-distance" class="go-value">0m</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions modal-actions--gameover">
+          <button id="btn-play-again" class="btn btn--play btn--compact" type="button">
+            <span class="btn-shine" aria-hidden="true"></span>
+            <span>PLAY AGAIN</span>
+          </button>
+          <button id="btn-go-menu" class="btn btn--secondary" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
